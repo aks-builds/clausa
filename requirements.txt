@@ -1,0 +1,9 @@
+# Clausa runtime dependencies
+# Core: PDF text extraction
+pymupdf>=1.24
+
+# Optional — OCR for scanned PDFs (also requires the Tesseract binary on PATH):
+#   pip install pytesseract Pillow
+#
+# redact_pii.py, decode.py, followups.py, and serve.py use only the Python
+# standard library beyond pymupdf.

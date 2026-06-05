@@ -1,0 +1,30 @@
+{
+  "_comment": "Copy to config.json and adjust. All behavior is local-first.",
+  "privacy": {
+    "deidentify_before_model": true,
+    "keep_full_text": false,
+    "retain_document": false,
+    "retain_profile_in_memory": true
+  },
+  "model": {
+    "mode": "local",
+    "_mode_options": ["local", "remote"],
+    "_note": "Even in remote mode, only de-identified text is sent."
+  },
+  "ocr": {
+    "enabled": false,
+    "_note": "Set true to OCR scanned PDFs locally (requires tesseract)."
+  },
+  "followups": {
+    "reminder_days": 30,
+    "emit_calendar_ics": true,
+    "emit_tasks": true,
+    "emit_agent_email_draft": true,
+    "auto_send_email": false,
+    "task_channels": ["ntfy", "browser", "email"]
+  },
+  "limits": {
+    "max_file_mb": 60,
+    "max_pages": 400
+  }
+}

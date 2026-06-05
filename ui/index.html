@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Clausa — decode your insurance policy</title>
+<style>
+  :root{--ink:#1c2530;--muted:#5b6675;--line:#e4e8ee;--accent:#1E3A5F;
+        --hi:#c0392b;--med:#c87f0a;--lo:#3a7d44;--save:#1f6f8b;--bg:#f5f7fa;}
+  *{box-sizing:border-box}
+  body{font:15px/1.55 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:var(--bg);margin:0}
+  header{background:var(--accent);color:#fff;padding:16px 22px;display:flex;
+         align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+  header h1{font-size:18px;margin:0}
+  header .lock{font-size:12px;opacity:.85;margin-left:auto}
+  .wrap{max-width:980px;margin:0 auto;padding:22px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 18px}
+  h2{font-size:15px;margin:0 0 12px;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px;text-transform:uppercase;letter-spacing:.03em}
+  input[type=text],input[type=password]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .drop{border:2px dashed #c3ccd8;border-radius:12px;padding:34px;text-align:center;color:var(--muted);cursor:pointer;transition:.15s}
+  .drop.over{border-color:var(--accent);background:#eef3fa;color:var(--accent)}
+  .drop strong{color:var(--ink)}
+  button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;background:var(--accent);color:#fff}
+  button.ghost{background:#eef2f7;color:var(--accent)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .pill{display:inline-block;font-size:12px;background:#eef2f7;color:var(--muted);border-radius:99px;padding:3px 10px;margin:2px 4px 2px 0}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}
+  th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:11px;text-transform:uppercase;color:var(--muted);background:#f0f3f7}
+  .gap{border-left:4px solid var(--line);padding:9px 13px;margin:8px 0;background:#fafbfd;border-radius:0 8px 8px 0}
+  .gap.high{border-left-color:var(--hi)}.gap.medium{border-left-color:var(--med)}
+  .gap.low{border-left-color:var(--lo)}.gap.over_insured{border-left-color:var(--save)}
+  .tag{font-size:10px;font-weight:700;color:#fff;border-radius:99px;padding:2px 8px}
+  .tag.high{background:var(--hi)}.tag.medium{background:var(--med)}.tag.low{background:var(--lo)}.tag.over_insured{background:var(--save)}
+  .why{color:var(--muted);font-size:13px;margin-top:2px}
+  ul.q{margin:6px 0;padding-left:20px} ul.q li{margin:5px 0}
+  pre{white-space:pre-wrap;background:#0f1722;color:#d6e2f0;padding:12px;border-radius:8px;font-size:12px;max-height:240px;overflow:auto}
+  .muted{color:var(--muted);font-size:13px}
+  .err{background:#fdeceb;border:1px solid #f3b6b1;color:#a03028;padding:10px 12px;border-radius:8px;font-size:13px;margin-top:10px}
+  .ok{color:var(--lo);font-weight:600}
+  .hidden{display:none}
+  .disc{background:#fff8e6;border:1px solid #f0d98c;color:#6b5a1e;border-radius:8px;padding:12px 14px;font-size:13px}
+  .toggle{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13px;color:var(--ink)}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:s .7s linear infinite;vertical-align:-2px}
+  @keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛡️ Clausa <span style="font-weight:400;opacity:.8">· decode your insurance policy</span></h1>
+  <span class="lock">local-first · de-identified · your data stays on this machine</span>
+</header>
+
+<div class="wrap">
+
+  <!-- Settings -->
+  <div class="card">
+    <h2>Local model</h2>
+    <div class="row">
+      <div>
+        <label>Endpoint (OpenAI-compatible)</label>
+        <input type="text" id="llmUrl" value="http://localhost:11434/v1/chat/completions"/>
+      </div>
+      <div>
+        <label>Model</label>
+        <input type="text" id="llmModel" value="llama3.1"/>
+      </div>
+    </div>
+    <label>API key (optional — blank for local Ollama/vLLM)</label>
+    <input type="password" id="llmKey" placeholder="leave blank for local"/>
+    <label class="toggle"><input type="checkbox" id="ocr"/> OCR scanned PDFs locally (needs tesseract)</label>
+  </div>
+
+  <!-- Upload -->
+  <div class="card">
+    <h2>1 · Your policy</h2>
+    <div class="drop" id="drop">
+      <strong>Drop a policy PDF here</strong> or click to choose<br>
+      <span class="muted">Extracted &amp; de-identified locally before anything else happens.</span>
+      <input type="file" id="file" accept="application/pdf" class="hidden"/>
+    </div>
+    <div class="bar">
+      <button id="decodeBtn" disabled>De-identify &amp; preview</button>
+      <span id="fileName" class="muted"></span>
+    </div>
+    <div id="decodeErr" class="err hidden"></div>
+  </div>
+
+  <!-- De-identified preview -->
+  <div class="card hidden" id="previewCard">
+    <h2>2 · De-identified copy <span class="muted" id="redaction"></span></h2>
+    <p class="muted">This masked text is the only thing sent to the model. Coverage numbers are untouched.</p>
+    <pre id="redactedText"></pre>
+    <div class="bar">
+      <button id="analyzeBtn">Analyze with local model</button>
+      <button class="ghost" id="copyBtn">Copy masked text</button>
+      <span id="analyzeStatus" class="muted"></span>
+    </div>
+    <div id="analyzeErr" class="err hidden"></div>
+  </div>
+
+  <!-- Report -->
+  <div id="report"></div>
+
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let lastDecoded = null;
+
+// ---- file handling ----
+const drop = $("#drop"), fileInput = $("#file");
+let fileB64 = null, fileName = null;
+drop.onclick = () => fileInput.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); handleFile(e.dataTransfer.files[0]); };
+fileInput.onchange = e => handleFile(e.target.files[0]);
+
+function handleFile(f){
+  if(!f) return;
+  if(f.type !== "application/pdf"){ showErr("#decodeErr","Please choose a PDF."); return; }
+  fileName = f.name; $("#fileName").textContent = f.name;
+  const r = new FileReader();
+  r.onload = () => { fileB64 = r.result.split(",")[1]; $("#decodeBtn").disabled = false; };
+  r.readAsDataURL(f);
+}
+
+function showErr(sel,msg){ const e=$(sel); e.textContent=msg; e.classList.remove("hidden"); }
+function hideErr(sel){ $(sel).classList.add("hidden"); }
+
+// ---- decode ----
+$("#decodeBtn").onclick = async () => {
+  hideErr("#decodeErr");
+  $("#decodeBtn").disabled = true; $("#decodeBtn").innerHTML = '<span class="spin"></span> working…';
+  try{
+    const res = await fetch("/api/decode",{method:"POST",headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({filename:fileName, data_b64:fileB64, ocr:$("#ocr").checked})});
+    const j = await res.json();
+    if(!res.ok) throw new Error(j.error||"decode failed");
+    if(j.scanned){ showErr("#decodeErr", j.message); return; }
+    $("#redactedText").textContent = j.redacted_text;
+    const rc = j.manifest.redaction_counts || {};
+    const total = Object.values(rc).reduce((a,b)=>a+b,0);
+    $("#redaction").textContent = `· ${total} identifier(s) masked` + (total?` (${Object.entries(rc).map(([k,v])=>k+":"+v).join(", ")})`:"");
+    $("#previewCard").classList.remove("hidden");
+    $("#previewCard").scrollIntoView({behavior:"smooth"});
+  }catch(e){ showErr("#decodeErr", e.message); }
+  finally{ $("#decodeBtn").disabled=false; $("#decodeBtn").textContent="De-identify & preview"; }
+};
+
+$("#copyBtn").onclick = () => navigator.clipboard.writeText($("#redactedText").textContent);
+
+// ---- analyze ----
+$("#analyzeBtn").onclick = async () => {
+  hideErr("#analyzeErr");
+  $("#analyzeBtn").disabled=true; $("#analyzeStatus").innerHTML='<span class="spin"></span> analyzing with local model…';
+  try{
+    const res = await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({redacted_text:$("#redactedText").textContent,
+        llm:{url:$("#llmUrl").value, model:$("#llmModel").value, api_key:$("#llmKey").value}})});
+    const j = await res.json();
+    if(!res.ok) throw new Error(j.error||"analysis failed");
+    lastDecoded = j.decoded;
+    renderReport(j.decoded);
+    $("#analyzeStatus").innerHTML = '<span class="ok">done</span>';
+  }catch(e){
+    showErr("#analyzeErr", "Could not reach the model. Check the endpoint/model above, "
+      + "or copy the masked text into your workspace chat instead. Details: " + e.message);
+    $("#analyzeStatus").textContent="";
+  }
+  finally{ $("#analyzeBtn").disabled=false; }
+};
+
+// ---- render ----
+function esc(s){ return (s==null?"":String(s)).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+function renderReport(d){
+  const m = d.meta||{};
+  const cov = d.coverages||[], exc = d.exclusions||[], gaps = d.gaps||[],
+        got = d.claim_gotchas||[], qs = d.questions_for_agent||[];
+  let h = "";
+
+  h += `<div class="card"><h2>Snapshot</h2>
+    <span class="pill">Type: ${esc(m.policy_type)||"—"}</span>
+    <span class="pill">Insurer: ${esc(m.insurer)||"—"}</span>
+    <span class="pill">Premium: ${esc(m.total_premium)||"—"}</span>
+    <span class="pill">Valuation: ${esc(m.valuation_basis)||"—"}</span>
+    <span class="pill">Term: ${esc(m.term_start)||"?"} – ${esc(m.term_end)||"?"}</span></div>`;
+
+  if(cov.length){ h += `<div class="card"><h2>What you're covered for</h2><table>
+    <tr><th>Coverage</th><th>Limit</th><th>What it means</th></tr>` +
+    cov.map(c=>`<tr><td>${esc(c.name)}</td><td><b>${esc(c.limit)||"—"}</b></td><td>${esc(c.plain_english)}</td></tr>`).join("") +
+    `</table></div>`; }
+
+  if(exc.length){ h += `<div class="card"><h2>What's NOT covered</h2><table>
+    <tr><th>Exclusion</th><th>Situation it removes</th><th>How it's closed</th></tr>` +
+    exc.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.scenario_removed)}</td><td>${esc(e.how_to_close)||"—"}</td></tr>`).join("") +
+    `</table></div>`; }
+
+  if(gaps.length){ h += `<div class="card"><h2>Gaps &amp; wasted spend</h2>` +
+    gaps.map(g=>{ const cls = g.kind==="over_insured"?"over_insured":(g.severity||"low");
+      const tag = g.kind==="over_insured"?"SAVE":(g.severity||"low").toUpperCase();
+      return `<div class="gap ${cls}"><span class="tag ${cls}">${tag}</span> <b>${esc(g.issue)}</b>
+        <div class="why">${g.benchmark?("Benchmark: "+esc(g.benchmark)+" — "):""}${esc(g.why_it_matters)}</div></div>`;
+    }).join("") + `</div>`; }
+
+  if(got.length){ h += `<div class="card"><h2>Claim gotchas</h2><table>
+    <tr><th>Condition</th><th>Do this to stay safe</th></tr>` +
+    got.map(g=>`<tr><td>${esc(g.condition)}</td><td>${esc(g.defuse_action)}</td></tr>`).join("") +
+    `</table></div>`; }
+
+  if(qs.length){ h += `<div class="card"><h2>Questions for your agent</h2>
+    <ul class="q">${qs.map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>`; }
+
+  h += `<div class="card"><h2>Follow-ups</h2>
+    <div class="bar">
+      <button class="ghost" data-f="ics">⬇ Calendar reminder (.ics)</button>
+      <button class="ghost" data-f="email">⬇ Email draft</button>
+      <button class="ghost" data-f="tasks">⬇ Task list (.json)</button>
+      <button class="ghost" data-f="profile">⬇ Memory profile (.json)</button>
+    </div></div>`;
+
+  h += `<div class="card"><div class="disc"><b>Educational explanation, not insurance,
+    legal, or financial advice.</b> Benchmarks vary by state, insurer, and your
+    situation. Confirm with your documents and a licensed professional before
+    changing any coverage.</div></div>`;
+
+  $("#report").innerHTML = h;
+  $("#report").querySelectorAll("button[data-f]").forEach(b => b.onclick = () => downloadFollowup(b.dataset.f));
+  $("#report").scrollIntoView({behavior:"smooth"});
+}
+
+// ---- follow-ups download ----
+let followCache = null;
+async function downloadFollowup(kind){
+  if(!followCache){
+    const res = await fetch("/api/followups",{method:"POST",headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({decoded:lastDecoded})});
+    followCache = await res.json();
+  }
+  const map = {
+    ics:["renewal.ics", followCache.ics, "text/calendar"],
+    email:["agent_email.txt", followCache.email, "text/plain"],
+    tasks:["tasks.json", JSON.stringify(followCache.tasks,null,2), "application/json"],
+    profile:["profile.json", JSON.stringify(followCache.profile,null,2), "application/json"],
+  };
+  const [name,content,type] = map[kind];
+  const blob = new Blob([content||""],{type});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+</script>
+</body>
+</html>

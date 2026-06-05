@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Decoded Insurance Policy",
+  "description": "Structured extraction target for the Insurance Policy Decoder. Fill every field from the document; use null and confidence='low' when not found. Never substitute a default.",
+  "type": "object",
+  "required": ["meta", "coverages", "exclusions"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "properties": {
+        "policy_type": {
+          "type": "string",
+          "enum": ["auto", "homeowners", "renters", "health", "life", "business", "umbrella", "other"]
+        },
+        "form": { "type": ["string", "null"], "description": "e.g. HO-3, term life, claims-made E&O" },
+        "insurer": { "type": ["string", "null"] },
+        "term_start": { "type": ["string", "null"] },
+        "term_end": { "type": ["string", "null"] },
+        "total_premium": { "type": ["string", "null"] },
+        "valuation_basis": {
+          "type": ["string", "null"],
+          "enum": ["RCV", "ACV", "mixed", "n/a", null]
+        },
+        "network_type": {
+          "type": ["string", "null"],
+          "enum": ["HMO", "PPO", "EPO", "POS", "n/a", null]
+        },
+        "masked_identifiers": {
+          "type": "boolean",
+          "description": "true once PII has been masked per redact_pii.py"
+        }
+      }
+    },
+    "coverages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "source", "confidence"],
+        "properties": {
+          "name": { "type": "string" },
+          "limit": { "type": ["string", "null"], "description": "e.g. 100/300/100, $310,000, $1M/$2M aggregate" },
+          "sublimits": { "type": ["array", "null"], "items": { "type": "string" } },
+          "deductible": { "type": ["string", "null"], "description": "flat $ or % (note which)" },
+          "premium_part": { "type": ["string", "null"] },
+          "plain_english": { "type": "string" },
+          "source": { "type": "string", "description": "where in the doc, e.g. 'Declarations p.1'" },
+          "confidence": { "type": "string", "enum": ["high", "medium", "low"] }
+        }
+      }
+    },
+    "exclusions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "source"],
+        "properties": {
+          "name": { "type": "string" },
+          "scenario_removed": { "type": "string", "description": "the everyday situation this denies" },
+          "how_to_close": { "type": ["string", "null"], "description": "endorsement / separate policy that fills it" },
+          "source": { "type": "string" }
+        }
+      }
+    },
+    "endorsements": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "issue": { "type": "string" },
+          "benchmark": { "type": "string", "description": "the rule-of-thumb compared against" },
+          "why_it_matters": { "type": "string" },
+          "severity": { "type": "string", "enum": ["high", "medium", "low"] },
+          "kind": { "type": "string", "enum": ["under_insured", "over_insured", "missing", "redundant"] }
+        }
+      }
+    },
+    "claim_gotchas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "condition": { "type": "string" },
+          "defuse_action": { "type": "string", "description": "the one thing the user should do" }
+        }
+      }
+    },
+    "questions_for_agent": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  }
+}
