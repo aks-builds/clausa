@@ -14,6 +14,8 @@ the exact questions to ask your agent. Compare two quotes side-by-side.
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](./CONTRIBUTING.md)
 
+<img src=".github/media/how-it-works.png" width="900" alt="How clausa works: extract and de-identify a policy locally, then analyze the masked text via an Agent Skill or self-hosted UI to produce a structured coverage, gaps, and questions-to-ask report" />
+
 </div>
 
 ---
